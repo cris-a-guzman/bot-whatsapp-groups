@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Publisher</title>
+  <style>
+    /* ─── Reset & Variables ────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f1117;
+      --surface:  #1a1d27;
+      --surface2: #22263a;
+      --border:   #2e3350;
+      --primary:  #25D366;
+      --primary-d:#1aab52;
+      --danger:   #ef4444;
+      --warn:     #f59e0b;
+      --text:     #e2e8f0;
+      --muted:    #8892b0;
+      --radius:   10px;
+      --shadow:   0 4px 24px rgba(0,0,0,.4);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ─── Layout ───────────────────────────────────────── */
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 100;
+    }
+
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 20px 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo svg { flex-shrink: 0; }
+    .sidebar-logo span { font-weight: 700; font-size: 16px; color: var(--primary); }
+
+    .nav { list-style: none; margin-top: 16px; }
+    .nav li a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 20px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: all .2s;
+      border-left: 3px solid transparent;
+    }
+    .nav li a:hover, .nav li a.active {
+      color: var(--text);
+      background: var(--surface2);
+      border-left-color: var(--primary);
+    }
+
+    .main {
+      margin-left: 220px;
+      padding: 32px;
+      flex: 1;
+    }
+
+    /* ─── Header ───────────────────────────────────────── */
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .page-header h1 { font-size: 22px; font-weight: 700; }
+    .page-header p  { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    /* ─── Botones ──────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 18px; border-radius: var(--radius);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      border: none; transition: all .2s; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-d); }
+    .btn-danger  { background: var(--danger);  color: #fff; }
+    .btn-danger:hover  { filter: brightness(1.1); }
+    .btn-ghost   { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-sm { padding: 5px 11px; font-size: 12px; }
+
+    /* ─── Cards ────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* ─── Tabla ────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 10px 14px;
+      background: var(--surface2); color: var(--muted);
+      font-weight: 600; text-transform: uppercase; letter-spacing: .05em; font-size: 11px;
+    }
+    th:first-child { border-radius: var(--radius) 0 0 0; }
+    th:last-child  { border-radius: 0 var(--radius) 0 0; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+
+    /* ─── Badges ───────────────────────────────────────── */
+    .badge {
+      display: inline-block; padding: 3px 9px;
+      border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .badge-pending { background: rgba(245,158,11,.15); color: var(--warn); }
+    .badge-sent    { background: rgba(37,211,102,.15); color: var(--primary); }
+    .badge-error   { background: rgba(239,68,68,.15);  color: var(--danger); }
+    .badge-text    { background: rgba(99,102,241,.15); color: #818cf8; }
+    .badge-image   { background: rgba(14,165,233,.15); color: #38bdf8; }
+
+    /* ─── Modal ────────────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.7); z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 32px;
+      width: 100%; max-width: 560px; max-height: 90vh;
+      overflow-y: auto; box-shadow: var(--shadow);
+      animation: fadeUp .25s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .modal-header h2 { font-size: 17px; font-weight: 700; }
+    .modal-close {
+      background: none; border: none; color: var(--muted);
+      font-size: 22px; cursor: pointer; line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); }
+
+    /* ─── Formulario ───────────────────────────────────── */
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 7px; text-transform: uppercase; letter-spacing: .04em; }
+    input, select, textarea {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px;
+      padding: 10px 13px; font-size: 14px;
+      transition: border-color .2s; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary);
+    }
+    textarea { resize: vertical; min-height: 90px; }
+    select option { background: var(--surface2); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* Checkboxes de grupos */
+    .grupos-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      max-height: 160px; overflow-y: auto;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px;
+    }
+    .grupo-check {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; cursor: pointer;
+    }
+    .grupo-check input { width: auto; }
+
+    /* Preview imagen */
+    #imgPreview {
+      margin-top: 10px; border-radius: 8px; max-height: 120px;
+      display: none; border: 1px solid var(--border);
+    }
+
+    /* ─── Empty state ──────────────────────────────────── */
+    .empty {
+      text-align: center; padding: 60px 20px; color: var(--muted);
+    }
+    .empty svg { opacity: .3; margin-bottom: 16px; }
+    .empty p { font-size: 14px; }
+
+    /* ─── Toast ────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px;
+      padding: 13px 20px; font-size: 13px; font-weight: 500;
+      box-shadow: var(--shadow); z-index: 9999;
+      transform: translateY(80px); opacity: 0;
+      transition: all .3s ease; pointer-events: none;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.ok   { border-left: 4px solid var(--primary); }
+    #toast.err  { border-left: 4px solid var(--danger); }
+
+    /* ─── Tabs ─────────────────────────────────────────── */
+    .tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 8px 16px; border-radius: 8px; border: none;
+      background: none; color: var(--muted); cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: all .2s;
+    }
+    .tab-btn.active { background: var(--surface2); color: var(--text); }
+
+    /* ─── Responsivo mínimo ────────────────────────────── */
+    @media (max-width: 700px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 16px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ SIDEBAR ══════════════════════════════════════════ -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="14" fill="#25D366"/>
+        <path d="M7 21l1.5-5.5A7.5 7.5 0 1 1 14 21.5a7.45 7.45 0 0 1-3.5-.88L7 21z"
+              fill="white" fill-rule="evenodd"/>
+        <path d="M11.5 10.5c-.3-.6-.6-.6-.9-.6h-.7c-.25 0-.65.1-1 .5-.35.4-1.3 1.3-1.3 3.1s1.35 3.6 1.53 3.85c.2.25 2.6 4.1 6.4 5.6 3.15 1.25 3.8 1 4.5.93.7-.07 2.25-.9 2.57-1.8.32-.9.32-1.67.22-1.83-.1-.17-.35-.27-.75-.47s-2.25-1.1-2.6-1.23c-.35-.13-.6-.2-.85.2-.25.4-.97 1.23-1.2 1.5-.22.26-.44.3-.84.1-.4-.2-1.7-.63-3.24-2.02-1.2-1.07-2-2.4-2.24-2.8-.24-.4-.03-.62.17-.82.2-.2.4-.5.6-.75.2-.25.27-.42.4-.7.14-.27.07-.5-.03-.7-.1-.2-.87-2.12-1.22-2.9z"
+              fill="#25D366"/>
+      </svg>
+      <span>WA Publisher</span>
+    </div>
+    <ul class="nav">
+      <li><a href="#" class="active" data-view="publicaciones">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        Publicaciones
+      </a></li>
+      <li><a href="#" data-view="grupos">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.87"/></svg>
+        Grupos
+      </a></li>
+    </ul>
+  </nav>
+
+  <!-- ══ MAIN ═════════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- ── Vista: Publicaciones ───────────────────────── -->
+    <div id="view-publicaciones">
+      <div class="page-header">
+        <div>
+          <h1>Publicaciones</h1>
+          <p>Programá y gestioná tus mensajes automáticos</p>
+        </div>
+        <button class="btn btn-primary" id="btnNuevoPost">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Nueva publicación
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" data-filter="todas">Todas</button>
+          <button class="tab-btn" data-filter="pendiente">Pendientes</button>
+          <button class="tab-btn" data-filter="enviado">Enviadas</button>
+          <button class="tab-btn" data-filter="error">Con error</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tipo</th>
+                <th>Mensaje</th>
+                <th>Destinos</th>
+                <th>Fecha programada</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaPosts"></tbody>
+          </table>
+          <div id="emptyPosts" class="empty" style="display:none">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+            <p>No hay publicaciones en esta categoría.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Vista: Grupos ──────────────────────────────── -->
+    <div id="view-grupos" style="display:none">
+      <div class="page-header">
+        <div>
+          <h1>Grupos y Canales</h1>
+          <p>Administrá tus destinos de WhatsApp</p>
+        </div>
+        <button class="btn btn-primary" id="btnNuevoGrupo">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Agregar grupo
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>ID de WhatsApp</th>
+                <th>Descripción</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaGrupos"></tbody>
+          </table>
+          <div id="emptyGrupos" class="empty" style="display:none">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+            <p>No hay grupos registrados todavía.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ MODAL: Publicación ════════════════════════════════ -->
+<div class="modal-overlay" id="modalPost">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalPostTitulo">Nueva publicación</h2>
+      <button class="modal-close" data-close="modalPost">×</button>
+    </div>
+    <form id="formPost" enctype="multipart/form-data">
+      <input type="hidden" id="postId" />
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tipo</label>
+          <select id="postTipo">
+            <option value="texto">Texto</option>
+            <option value="imagen">Imagen</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Fecha y hora</label>
+          <input type="datetime-local" id="postFecha" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Mensaje / Caption</label>
+        <textarea id="postMensaje" placeholder="Escribí el texto o caption de la imagen..."></textarea>
+      </div>
+
+      <div class="form-group" id="grupoArchivo" style="display:none">
+        <label>Imagen</label>
+        <input type="file" id="postArchivo" accept="image/*" />
+        <img id="imgPreview" alt="Preview" />
+        <input type="hidden" id="postArchivoActual" />
+        <p id="archivoActualLabel" style="font-size:12px;color:var(--muted);margin-top:6px;"></p>
+      </div>
+
+      <div class="form-group">
+        <label>Destinos (grupos)</label>
+        <div class="grupos-grid" id="gruposCheckboxes">
+          <p style="font-size:12px;color:var(--muted)">Cargando grupos...</p>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+        <button type="button" class="btn btn-ghost" data-close="modalPost">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btnGuardarPost">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ MODAL: Grupo ══════════════════════════════════════ -->
+<div class="modal-overlay" id="modalGrupo">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalGrupoTitulo">Agregar grupo</h2>
+      <button class="modal-close" data-close="modalGrupo">×</button>
+    </div>
+    <form id="formGrupo">
+      <input type="hidden" id="grupoId" />
+      <div class="form-group">
+        <label>Nombre</label>
+        <input type="text" id="grupoNombre" placeholder="Ej: Grupo Ventas" required />
+      </div>
+      <div class="form-group">
+        <label>ID de WhatsApp</label>
+        <input type="text" id="grupoWaId" placeholder="120363xxxxxxxxxxxxxxx@g.us" required />
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <input type="text" id="grupoDesc" placeholder="Opcional..." />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+        <button type="button" class="btn btn-ghost" data-close="modalGrupo">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ TOAST ═════════════════════════════════════════════ -->
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// Estado global
+// ════════════════════════════════════════════════════════
+let publicaciones = [];
+let grupos = [];
+let filtroActual = 'todas';
+
+// ════════════════════════════════════════════════════════
+// Utilidades
+// ════════════════════════════════════════════════════════
+const $ = (sel) => document.querySelector(sel);
+const toast = (msg, tipo = 'ok') => {
+  const el = $('#toast');
+  el.textContent = (tipo === 'ok' ? '✅ ' : '❌ ') + msg;
+  el.className = `show ${tipo}`;
+  setTimeout(() => el.className = '', 3000);
+};
+
+const fmtFecha = (iso) => {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString('es-AR', {
+    day:'2-digit', month:'2-digit', year:'numeric',
+    hour:'2-digit', minute:'2-digit'
+  });
+};
+
+const estadoBadge = (e) => {
+  const m = { pendiente: 'badge-pending', enviado: 'badge-sent', error: 'badge-error' };
+  const l = { pendiente: 'Pendiente', enviado: 'Enviado', error: 'Error' };
+  return `<span class="badge ${m[e]||''}">${l[e]||e}</span>`;
+};
+
+const tipoBadge = (t) =>
+  t === 'imagen'
+    ? '<span class="badge badge-image">🖼 Imagen</span>'
+    : '<span class="badge badge-text">💬 Texto</span>';
+
+// ════════════════════════════════════════════════════════
+// API helpers
+// ════════════════════════════════════════════════════════
+const api = {
+  get: (url) => fetch(url).then(r => r.json()),
+  post: (url, body) => fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(r => r.json()),
+  postForm: (url, formData) => fetch(url, { method: 'POST', body: formData }).then(r => r.json()),
+  put: (url, body) => fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(r => r.json()),
+  putForm: (url, formData) => fetch(url, { method: 'PUT', body: formData }).then(r => r.json()),
+  del: (url) => fetch(url, { method: 'DELETE' }).then(r => r.json()),
+};
+
+// ════════════════════════════════════════════════════════
+// Navegación
+// ════════════════════════════════════════════════════════
+document.querySelectorAll('[data-view]').forEach(a => {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const view = a.dataset.view;
+    document.querySelectorAll('[data-view]').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('[id^="view-"]').forEach(v => v.style.display = 'none');
+    $(`#view-${view}`).style.display = '';
+    if (view === 'grupos') cargarGrupos();
+  });
+});
+
+// ════════════════════════════════════════════════════════
+// Modales
+// ════════════════════════════════════════════════════════
+const abrirModal = (id) => $(`#${id}`).classList.add('open');
+const cerrarModal = (id) => $(`#${id}`).classList.remove('open');
+
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => cerrarModal(btn.dataset.close));
+});
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ════════════════════════════════════════════════════════
+// Publicaciones
+// ════════════════════════════════════════════════════════
+const cargarPublicaciones = async () => {
+  const res = await api.get('/api/publicaciones');
+  if (!res.ok) return toast('Error cargando publicaciones', 'err');
+  publicaciones = res.datos;
+  renderPublicaciones();
+};
+
+const renderPublicaciones = () => {
+  const tbody = $('#tablaPosts');
+  const datos = filtroActual === 'todas'
+    ? publicaciones
+    : publicaciones.filter(p => p.estado === filtroActual);
+
+  if (datos.length === 0) {
+    tbody.innerHTML = '';
+    $('#emptyPosts').style.display = '';
+    return;
+  }
+  $('#emptyPosts').style.display = 'none';
+
+  tbody.innerHTML = datos.map(p => {
+    const destNombres = p.destinos.map(waId => {
+      const g = grupos.find(x => x.wa_id === waId);
+      return g ? g.nombre : `<code style="font-size:10px">${waId.slice(0,12)}…</code>`;
+    }).join(', ');
+
+    const msgCorto = p.mensaje
+      ? (p.mensaje.length > 40 ? p.mensaje.slice(0, 40) + '…' : p.mensaje)
+      : '<span style="color:var(--muted)">—</span>';
+
+    return `<tr>
+      <td style="color:var(--muted)">#${p.id}</td>
+      <td>${tipoBadge(p.tipo)}</td>
+      <td>${msgCorto}</td>
+      <td style="font-size:12px">${destNombres || '—'}</td>
+      <td style="font-size:12px">${fmtFecha(p.fecha)}</td>
+      <td>${estadoBadge(p.estado)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="editarPost(${p.id})">✏️ Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarPost(${p.id})">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+};
+
+// Filtros por tab
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filtroActual = btn.dataset.filter;
+    renderPublicaciones();
+  });
+});
+
+// Mostrar/ocultar campo imagen según tipo
+$('#postTipo').addEventListener('change', () => {
+  const esImagen = $('#postTipo').value === 'imagen';
+  $('#grupoArchivo').style.display = esImagen ? '' : 'none';
+});
+
+// Preview de imagen
+$('#postArchivo').addEventListener('change', () => {
+  const file = $('#postArchivo').files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = $('#imgPreview');
+      img.src = e.target.result;
+      img.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// Cargar checkboxes de grupos en el form de posts
+const cargarGruposEnForm = (seleccionados = []) => {
+  const container = $('#gruposCheckboxes');
+  if (grupos.length === 0) {
+    container.innerHTML = '<p style="font-size:12px;color:var(--muted)">No hay grupos registrados. Agregá uno primero.</p>';
+    return;
+  }
+  container.innerHTML = grupos.map(g => `
+    <label class="grupo-check">
+      <input type="checkbox" name="destinos" value="${g.wa_id}"
+        ${seleccionados.includes(g.wa_id) ? 'checked' : ''} />
+      ${g.nombre}
+    </label>
+  `).join('');
+};
+
+// Botón nueva publicación
+$('#btnNuevoPost').addEventListener('click', async () => {
+  await cargarGruposEnForm([]);
+  $('#postId').value = '';
+  $('#postTipo').value = 'texto';
+  $('#postMensaje').value = '';
+  $('#postFecha').value = '';
+  $('#postArchivo').value = '';
+  $('#imgPreview').style.display = 'none';
+  $('#postArchivoActual').value = '';
+  $('#archivoActualLabel').textContent = '';
+  $('#grupoArchivo').style.display = 'none';
+  $('#modalPostTitulo').textContent = 'Nueva publicación';
+  abrirModal('modalPost');
+});
+
+// Editar publicación
+window.editarPost = async (id) => {
+  const post = publicaciones.find(p => p.id === id);
+  if (!post) return;
+
+  await cargarGruposEnForm(post.destinos);
+
+  $('#postId').value = post.id;
+  $('#postTipo').value = post.tipo;
+  $('#postMensaje').value = post.mensaje || '';
+  // Convertir fecha ISO a formato datetime-local
+  const fechaLocal = post.fecha ? post.fecha.slice(0, 16) : '';
+  $('#postFecha').value = fechaLocal;
+  $('#postArchivo').value = '';
+  $('#imgPreview').style.display = 'none';
+
+  if (post.tipo === 'imagen') {
+    $('#grupoArchivo').style.display = '';
+    $('#postArchivoActual').value = post.archivo || '';
+    $('#archivoActualLabel').textContent = post.archivo
+      ? `Archivo actual: ${post.archivo}`
+      : '';
+  } else {
+    $('#grupoArchivo').style.display = 'none';
+    $('#postArchivoActual').value = '';
+    $('#archivoActualLabel').textContent = '';
+  }
+
+  $('#modalPostTitulo').textContent = `Editar publicación #${id}`;
+  abrirModal('modalPost');
+};
+
+// Guardar (crear o editar)
+$('#formPost').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const id = $('#postId').value;
+  const tipo = $('#postTipo').value;
+  const mensaje = $('#postMensaje').value.trim();
+  const fecha = $('#postFecha').value;
+  const archivoActual = $('#postArchivoActual').value;
+
+  const checkboxes = document.querySelectorAll('#gruposCheckboxes input[type=checkbox]:checked');
+  const destinos = Array.from(checkboxes).map(c => c.value);
+
+  if (!fecha) return toast('Seleccioná una fecha', 'err');
+  if (destinos.length === 0) return toast('Seleccioná al menos un destino', 'err');
+
+  const fd = new FormData();
+  fd.append('tipo', tipo);
+  fd.append('mensaje', mensaje);
+  fd.append('fecha', new Date(fecha).toISOString());
+  fd.append('destinos', JSON.stringify(destinos));
+  if (archivoActual) fd.append('archivoActual', archivoActual);
+
+  const fileInput = $('#postArchivo');
+  if (fileInput.files[0]) fd.append('archivo', fileInput.files[0]);
+
+  let res;
+  if (id) {
+    res = await api.putForm(`/api/publicaciones/${id}`, fd);
+  } else {
+    res = await api.postForm('/api/publicaciones', fd);
+  }
+
+  if (res.ok) {
+    cerrarModal('modalPost');
+    toast(id ? 'Publicación actualizada' : 'Publicación creada');
+    cargarPublicaciones();
+  } else {
+    toast(res.error || 'Error guardando', 'err');
+  }
+});
+
+// Eliminar publicación
+window.eliminarPost = async (id) => {
+  if (!confirm(`¿Eliminar publicación #${id}?`)) return;
+  const res = await api.del(`/api/publicaciones/${id}`);
+  if (res.ok) {
+    toast('Publicación eliminada');
+    cargarPublicaciones();
+  } else {
+    toast(res.error || 'Error eliminando', 'err');
+  }
+};
+
+// ════════════════════════════════════════════════════════
+// Grupos
+// ════════════════════════════════════════════════════════
+const cargarGrupos = async () => {
+  const res = await api.get('/api/grupos');
+  if (!res.ok) return toast('Error cargando grupos', 'err');
+  grupos = res.datos;
+  renderGrupos();
+};
+
+const renderGrupos = () => {
+  const tbody = $('#tablaGrupos');
+  if (grupos.length === 0) {
+    tbody.innerHTML = '';
+    $('#emptyGrupos').style.display = '';
+    return;
+  }
+  $('#emptyGrupos').style.display = 'none';
+
+  tbody.innerHTML = grupos.map(g => `<tr>
+    <td><strong>${g.nombre}</strong></td>
+    <td><code style="font-size:11px;color:var(--muted)">${g.wa_id}</code></td>
+    <td style="color:var(--muted);font-size:13px">${g.descripcion || '—'}</td>
+    <td><span class="badge ${g.activo ? 'badge-sent' : 'badge-error'}">${g.activo ? 'Activo' : 'Inactivo'}</span></td>
+    <td>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editarGrupo(${g.id})">✏️ Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarGrupo(${g.id})">🗑</button>
+      </div>
+    </td>
+  </tr>`).join('');
+};
+
+$('#btnNuevoGrupo').addEventListener('click', () => {
+  $('#grupoId').value = '';
+  $('#grupoNombre').value = '';
+  $('#grupoWaId').value = '';
+  $('#grupoDesc').value = '';
+  $('#modalGrupoTitulo').textContent = 'Agregar grupo';
+  abrirModal('modalGrupo');
+});
+
+window.editarGrupo = (id) => {
+  const g = grupos.find(x => x.id === id);
+  if (!g) return;
+  $('#grupoId').value = g.id;
+  $('#grupoNombre').value = g.nombre;
+  $('#grupoWaId').value = g.wa_id;
+  $('#grupoDesc').value = g.descripcion || '';
+  $('#modalGrupoTitulo').textContent = 'Editar grupo';
+  abrirModal('modalGrupo');
+};
+
+$('#formGrupo').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = $('#grupoId').value;
+  const nombre = $('#grupoNombre').value.trim();
+  const wa_id = $('#grupoWaId').value.trim();
+  const descripcion = $('#grupoDesc').value.trim();
+
+  if (!nombre || !wa_id) return toast('Nombre e ID son requeridos', 'err');
+
+  let res;
+  if (id) {
+    res = await api.put(`/api/grupos/${id}`, { nombre, wa_id, descripcion, activo: true });
+  } else {
+    res = await api.post('/api/grupos', { nombre, wa_id, descripcion });
+  }
+
+  if (res.ok) {
+    cerrarModal('modalGrupo');
+    toast(id ? 'Grupo actualizado' : 'Grupo agregado');
+    await cargarGrupos();
+    grupos = (await api.get('/api/grupos')).datos || [];
+  } else {
+    toast(res.error || 'Error guardando grupo', 'err');
+  }
+});
+
+window.eliminarGrupo = async (id) => {
+  if (!confirm('¿Eliminar este grupo?')) return;
+  const res = await api.del(`/api/grupos/${id}`);
+  if (res.ok) {
+    toast('Grupo eliminado');
+    cargarGrupos();
+  } else {
+    toast(res.error || 'Error eliminando', 'err');
+  }
+};
+
+// ════════════════════════════════════════════════════════
+// Init
+// ════════════════════════════════════════════════════════
+(async () => {
+  await cargarGrupos();
+  await cargarPublicaciones();
+  // Auto-refresh cada 30 segundos
+  setInterval(cargarPublicaciones, 30000);
+})();
+</script>
+</body>
+</html>

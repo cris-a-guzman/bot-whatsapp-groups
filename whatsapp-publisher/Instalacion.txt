@@ -1,0 +1,382 @@
+# Manual de instalación — WhatsApp Publisher Bot v2.0 (Windows 10/11)
+
+## Requisitos mínimos
+
+* Windows 10 u 11
+* Conexión a internet
+* Cuenta de WhatsApp
+* Google Chrome instalado
+* Permisos de administrador recomendados
+
+---
+
+# 1. Instalar Node.js
+
+## Descargar Node.js
+
+Entrar a:
+
+[Node.js oficial](https://nodejs.org?utm_source=chatgpt.com)
+
+Descargar la versión:
+
+```text
+LTS
+```
+
+(NO descargar Current)
+
+---
+
+## Instalar Node.js
+
+Durante la instalación:
+
+✅ Dejar todo por defecto
+✅ Asegurarse de que esté marcada la opción:
+
+```text
+Add to PATH
+```
+
+---
+
+# 2. Verificar instalación
+
+Abrir:
+
+```text
+CMD
+```
+
+o:
+
+```text
+PowerShell
+```
+
+Presionar:
+
+```text
+Windows + R
+```
+
+Escribir:
+
+```text
+cmd
+```
+
+y ejecutar:
+
+```powershell
+node -v
+npm -v
+```
+
+Debe aparecer algo parecido a:
+
+```text
+v20.18.0
+10.8.2
+```
+
+Si aparecen versiones:
+✅ Node.js está instalado correctamente.
+
+---
+
+# 3. Descargar el proyecto
+
+Extraer el proyecto en una carpeta SIMPLE.
+
+## IMPORTANTE
+
+NO usar carpetas con:
+
+❌ espacios
+❌ paréntesis
+❌ acentos
+❌ caracteres especiales
+
+---
+
+## Correcto
+
+```text
+C:\bots\whatsapp-publisher
+```
+
+---
+
+## Incorrecto
+
+```text
+C:\Mis proyectos\Bot (copia)
+```
+
+---
+
+# 4. Abrir terminal en la carpeta
+
+Dentro de la carpeta del proyecto:
+
+Shift + Click derecho
+
+Elegir:
+
+```text
+Abrir terminal aquí
+```
+
+o:
+
+```text
+Abrir PowerShell aquí
+```
+
+---
+
+# 5. Instalar dependencias
+
+Ejecutar:
+
+```powershell
+npm install
+```
+
+La primera instalación puede tardar varios minutos.
+
+---
+
+# 6. Ejecutar el sistema
+
+Ejecutar:
+
+```powershell
+npm start
+```
+
+Si todo funciona correctamente aparecerá un QR en consola.
+
+---
+
+# 7. Vincular WhatsApp
+
+En el teléfono:
+
+## Android
+
+WhatsApp → Menú → Dispositivos vinculados
+
+---
+
+## iPhone
+
+WhatsApp → Configuración → Dispositivos vinculados
+
+---
+
+Escanear el QR mostrado en la terminal.
+
+---
+
+# 8. Acceder al panel web
+
+Abrir navegador:
+
+```text
+http://localhost:3000
+```
+
+Desde ahí se administran:
+
+* publicaciones
+* grupos
+* imágenes
+* programación
+
+---
+
+# 9. Primera carga de grupos
+
+Después de conectar WhatsApp:
+
+El sistema detectará automáticamente los grupos disponibles.
+
+---
+
+# 10. Mantener el bot funcionando
+
+IMPORTANTE:
+
+La terminal debe permanecer abierta.
+
+Si se cierra:
+
+❌ el bot deja de funcionar
+❌ no se enviarán publicaciones
+
+---
+
+# 11. Inicio rápido posterior
+
+Después de la primera configuración:
+
+## Solo ejecutar
+
+```powershell
+npm start
+```
+
+NO hace falta volver a escanear QR normalmente.
+
+La sesión queda guardada automáticamente.
+
+---
+
+# Carpetas importantes
+
+## media/
+
+Contiene imágenes subidas.
+
+---
+
+## session/
+
+Guarda la sesión de WhatsApp.
+
+NO eliminar esta carpeta.
+
+Si se elimina:
+habrá que escanear QR nuevamente.
+
+---
+
+## data/
+
+Contiene la base de datos SQLite.
+
+---
+
+# Solución de problemas
+
+# Error: node no reconocido
+
+## Solución
+
+Reinstalar Node.js y asegurarse de marcar:
+
+```text
+Add to PATH
+```
+
+---
+
+# Error en npm install
+
+## Solución rápida
+
+Cerrar terminal y abrir nuevamente.
+
+Luego ejecutar:
+
+```powershell
+npm install
+```
+
+---
+
+# Error relacionado a better-sqlite3
+
+Instalar herramientas de compilación de Windows:
+
+[Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/?utm_source=chatgpt.com)
+
+Durante instalación seleccionar:
+
+```text
+Desktop development with C++
+```
+
+Luego reiniciar PC.
+
+---
+
+# QR no aparece
+
+## Soluciones
+
+1. Verificar internet
+2. Ejecutar nuevamente:
+
+```powershell
+npm start
+```
+
+3. Permitir acceso en Firewall de Windows
+
+---
+
+# El panel no abre
+
+Verificar que el bot esté ejecutándose.
+
+Abrir:
+
+```text
+http://localhost:3000
+```
+
+---
+
+# Chrome o antivirus bloquea WhatsApp
+
+Windows Defender o antivirus pueden bloquear Chromium.
+
+Agregar excepción para la carpeta del proyecto.
+
+---
+
+# Actualizar dependencias
+
+Dentro de la carpeta del proyecto:
+
+```powershell
+npm install
+```
+
+---
+
+# Cerrar el bot
+
+En la terminal:
+
+```text
+CTRL + C
+```
+
+---
+
+# Requisitos recomendados
+
+* 4 GB RAM mínimo
+* 8 GB RAM recomendado
+* SSD recomendado
+* Internet estable
+
+---
+
+# Importante
+
+Este sistema utiliza WhatsApp Web.
+
+No abusar del envío masivo.
+
+Se recomienda:
+
+* delays entre publicaciones
+* evitar spam
+* evitar publicaciones excesivas
+
